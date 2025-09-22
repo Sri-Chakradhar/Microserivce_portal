@@ -1,0 +1,15 @@
+spring:
+    application:
+        name: user-service
+
+    datasource:
+        url: jdbc:mysql://mysql:3306/users
+        username: root
+        password: root
+    jpa:
+        hibernate:
+            ddl-auto: update
+        show-sql: true
+
+server:
+    port: 8081

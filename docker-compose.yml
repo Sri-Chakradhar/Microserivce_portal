@@ -1,0 +1,95 @@
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: users
+    ports:
+      - "3306:3306"
+  postgres:
+    image: postgres:14
+    container_name: postgres
+    environment:
+      POSTGRES_USER: job
+      POSTGRES_PASSWORD: job
+      POSTGRES_DB: jobs
+    ports:
+      - "5432:5432"
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+  qdrant:
+    image: qdrant/qdrant:v1.2.0
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=root
+    ports:
+      - "8081:8080"
+    depends_on:
+      - mysql
+      - rabbitmq
+  job-service:
+    build: ./job-service
+    container_name: job-service
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_USER=job
+      - POSTGRES_PASSWORD=job
+    ports:
+      - "8082:8080"
+    depends_on:
+      - postgres
+      - rabbitmq
+  search-service:
+    build: ./search-service
+    container_name: search-service
+    environment:
+      - ELASTICSEARCH_HOST=elasticsearch
+    ports:
+      - "8083:8080"
+    depends_on:
+      - elasticsearch
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    ports:
+      - "8084:8080"
+    depends_on:
+      - rabbitmq
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-service
+      - job-service
+      - search-service
+      - notification-service
+
+volumes:
+  qdrant_storage
